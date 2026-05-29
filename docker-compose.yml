@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bchess
+      POSTGRES_USER: bchess
+      POSTGRES_PASSWORD: bchess
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bchess -d bchess"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://bchess:bchess@db:5432/bchess
+      BIND_ADDR: 0.0.0.0:3000
+      COOKIE_SECURE: "false"
+      SESSION_TTL_DAYS: "7"
+      RUST_LOG: bchess=info,tower_http=info
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

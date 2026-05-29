@@ -1,0 +1,8 @@
+target
+.git
+.env
+node_modules
+frontend/node_modules
+*.log
+Dockerfile
+README.md

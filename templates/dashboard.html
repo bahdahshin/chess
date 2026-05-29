@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · BChess{% endblock %}
+
+{% block body %}
+<main class="dashboard-shell">
+  <nav class="topbar" aria-label="Account">
+    <a class="brand-row compact" href="/dashboard">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-name">BChess</span>
+    </a>
+    <form method="post" action="/logout">
+      <button class="secondary-button" type="submit">Log out</button>
+    </form>
+  </nav>
+
+  <section class="dashboard-panel">
+    <p class="eyebrow">Signed in</p>
+    <h1>{{ email }}</h1>
+    <form method="post" action="/games">
+      <button type="submit">New game</button>
+    </form>
+  </section>
+
+  <section class="lobby-grid" aria-label="Chess lobby">
+    <div class="lobby-section">
+      <div class="section-heading">
+        <p class="eyebrow">Your games</p>
+        <h2>Continue</h2>
+      </div>
+
+      {% if has_your_games %}
+      <div class="game-list">
+        {% for game in your_games %}
+        <a class="game-card" href="/games/{{ game.id }}">
+          <span class="game-status">{{ game.status_label }}</span>
+          <span class="players">
+            <strong>{{ game.white_email }}</strong>
+            <span>vs</span>
+            {% match game.black_email %}
+            {% when Some with (black_email) %}
+            <strong>{{ black_email }}</strong>
+            {% when None %}
+            <strong>Open seat</strong>
+            {% endmatch %}
+          </span>
+          <span class="game-meta">{{ game.turn_label }}</span>
+          {% match game.last_move %}
+          {% when Some with (last_move) %}
+          <span class="game-meta">Last move {{ last_move }}</span>
+          {% when None %}
+          {% endmatch %}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">No games yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="lobby-section">
+      <div class="section-heading">
+        <p class="eyebrow">Open games</p>
+        <h2>Join</h2>
+      </div>
+
+      {% if has_open_games %}
+      <div class="game-list">
+        {% for game in open_games %}
+        <div class="game-card">
+          <span class="game-status">{{ game.status_label }}</span>
+          <span class="players">
+            <strong>{{ game.white_email }}</strong>
+            <span>vs</span>
+            <strong>Open seat</strong>
+          </span>
+          <form method="post" action="/games/{{ game.id }}/join">
+            <button type="submit">Join as Black</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty-state">No open games.</p>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Game · BChess{% endblock %}
+
+{% block body %}
+<main class="dashboard-shell">
+  <nav class="topbar" aria-label="Account">
+    <a class="brand-row compact" href="/dashboard">
+      <span class="brand-mark" aria-hidden="true">B</span>
+      <span class="brand-name">BChess</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="secondary-link" href="/dashboard">Lobby</a>
+      <form method="post" action="/logout">
+        <button class="secondary-button" type="submit">Log out</button>
+      </form>
+    </div>
+  </nav>
+
+  <section class="game-header">
+    <div>
+      <p class="eyebrow">{{ status_label }}</p>
+      <h1>{{ turn_label }}</h1>
+      <p>{{ white_email }} vs
+        {% match black_email %}
+        {% when Some with (black_email) %}
+        {{ black_email }}
+        {% when None %}
+        Open seat
+        {% endmatch %}
+      </p>
+    </div>
+
+    {% if can_join %}
+    <div class="game-actions">
+      <form method="post" action="/games/{{ game_id }}/join">
+        <button type="submit">Join as Black</button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+
+  <section
+    id="game-root"
+    class="game-layout"
+    data-game-id="{{ game_id }}"
+    data-email="{{ email }}"
+    data-user-color="{{ user_color }}"
+    data-board-fen="{{ board_fen }}"
+    data-status-label="{{ status_label }}"
+    data-turn-label="{{ turn_label }}"
+    data-can-cancel="{{ can_cancel }}"
+  >
+    <noscript>Enable JavaScript to use the chess board.</noscript>
+  </section>
+</main>
+
+<script type="module" src="/assets/chess.js"></script>
+{% endblock %}

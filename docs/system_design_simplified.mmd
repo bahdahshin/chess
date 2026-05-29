@@ -1,0 +1,33 @@
+%% Simplified BChess system design
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 60, "rankSpacing": 80}, "themeVariables": {"background": "#ffffff", "fontFamily": "Inter, ui-sans-serif, system-ui, sans-serif", "primaryColor": "#eef6ff", "primaryTextColor": "#102033", "primaryBorderColor": "#4f83cc", "lineColor": "#52667a", "secondaryColor": "#e9f7ef", "tertiaryColor": "#fff8e6"}} }%%
+flowchart LR
+    title["BChess System Design"]
+    players(("Players"))
+    browser["Browser<br/>HTML pages, chess.js,<br/>session cookie"]
+    app["Rust / Axum Web App<br/>routes, auth, templates,<br/>game API"]
+    logic["Chess Logic<br/>validate turns, build UCI,<br/>legal moves and results"]
+    db[("PostgreSQL<br/>users, sessions,<br/>games, moves")]
+    deploy["Docker Compose<br/>app + postgres"]
+
+    title --> players
+    players -->|"sign up, log in, play games"| browser
+    browser -->|"page requests and form posts"| app
+    browser -->|"poll state + submit moves"| app
+    app -->|"rendered HTML + JSON responses"| browser
+    app --> logic
+    logic -->|"uses chess crate"| app
+    app -->|"SQLx queries, migrations,<br/>move transactions"| db
+    deploy -.-> app
+    deploy -.-> db
+
+    classDef title fill:#102033,color:#ffffff,stroke:#102033,stroke-width:2px;
+    classDef user fill:#e9f7ef,stroke:#2f855a,color:#173a29;
+    classDef server fill:#eef6ff,stroke:#4f83cc,color:#102033;
+    classDef store fill:#fff8e6,stroke:#c28b20,color:#4a3510;
+    classDef deploy fill:#f4f0ff,stroke:#7a5ccf,color:#27184f;
+
+    class title title;
+    class players,browser user;
+    class app,logic server;
+    class db store;
+    class deploy deploy;

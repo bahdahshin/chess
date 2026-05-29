@@ -1,0 +1,99 @@
+%% BChess system design
+%% Generated from the current repository structure and request flow.
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 42, "rankSpacing": 56}, "themeVariables": {"background": "#ffffff", "fontFamily": "Inter, ui-sans-serif, system-ui, sans-serif", "primaryColor": "#eef6ff", "primaryTextColor": "#102033", "primaryBorderColor": "#4f83cc", "lineColor": "#52667a", "secondaryColor": "#f6f7f9", "tertiaryColor": "#fff8e6", "clusterBkg": "#fbfcfe", "clusterBorder": "#d2d9e2"}} }%%
+flowchart TB
+    title["BChess System Design"]
+    players(("Players"))
+
+    subgraph client["Browser Client"]
+        direction TB
+        pages["Server-rendered HTML<br/>login, signup, dashboard, game"]
+        assets["Static assets<br/>styles.css + chess.js"]
+        cookie["bchess_session<br/>HTTP-only cookie"]
+        polling["Board interactivity<br/>render FEN, select moves,<br/>poll /state every 2s"]
+    end
+
+    subgraph server["Rust Web App"]
+        direction TB
+        startup["Startup<br/>dotenv, env config,<br/>sqlx migrations, bind listener"]
+        router["Axum router<br/>routes, TraceLayer,<br/>ServeDir /assets"]
+        templates["Askama templates<br/>HTML views"]
+        auth["Auth routes<br/>signup, login, logout,<br/>current_user"]
+        lobby["Lobby routes<br/>dashboard, create game,<br/>join game"]
+        gameview["Game view route<br/>load players, status,<br/>board FEN"]
+        gameapi["Game JSON API<br/>GET /games/:id/state<br/>POST /games/:id/move"]
+        movetx["Move transaction<br/>SELECT FOR UPDATE,<br/>insert move, update game"]
+        domain["Shared domain logic<br/>validation, summaries,<br/>turn labels, UCI builder,<br/>result detection"]
+        rules["chess crate<br/>legal move generation,<br/>checkmate, stalemate"]
+        security["Security helpers<br/>Argon2 passwords,<br/>SHA-256 session tokens"]
+        sqlx["SQLx PgPool<br/>typed queries + transactions"]
+    end
+
+    subgraph postgres["PostgreSQL"]
+        direction TB
+        users[("users<br/>email + password_hash")]
+        sessions[("sessions<br/>token_hash + expires_at")]
+        games[("chess_games<br/>white, black, FEN, status")]
+        moves[("chess_moves<br/>ply, UCI, FEN snapshot")]
+    end
+
+    subgraph deploy["Docker Compose Runtime"]
+        direction LR
+        appsvc["app container<br/>Rust release binary<br/>port 3000"]
+        env["environment<br/>DATABASE_URL, BIND_ADDR,<br/>COOKIE_SECURE, SESSION_TTL_DAYS"]
+        dbsvc["db container<br/>postgres:16-alpine<br/>pgdata volume"]
+    end
+
+    title --> players
+    players -->|"forms, links, game actions"| pages
+    pages -->|"HTML requests"| router
+    assets --> pages
+    assets --> polling
+    cookie -->|"authenticates protected requests"| router
+    polling -->|"fetch JSON state and moves"| gameapi
+
+    startup --> sqlx
+    router --> auth
+    router --> lobby
+    router --> gameview
+    router --> gameapi
+    router -->|"serves"| assets
+    router --> templates
+    templates --> pages
+
+    auth --> security
+    auth --> sqlx
+    lobby --> domain
+    lobby --> sqlx
+    gameview --> domain
+    gameview --> sqlx
+    gameapi --> movetx
+    gameapi --> domain
+    gameapi --> sqlx
+    movetx --> domain
+    movetx --> rules
+    movetx --> sqlx
+    domain --> rules
+
+    sqlx --> postgres
+    users --> sessions
+    users --> games
+    games --> moves
+    users --> moves
+
+    env --> appsvc
+    appsvc -->|"runs"| server
+    appsvc -->|"DATABASE_URL"| dbsvc
+    dbsvc -->|"stores"| postgres
+
+    classDef title fill:#102033,color:#ffffff,stroke:#102033,stroke-width:2px;
+    classDef client fill:#e9f7ef,stroke:#2f855a,color:#173a29;
+    classDef server fill:#eef6ff,stroke:#4f83cc,color:#102033;
+    classDef store fill:#fff8e6,stroke:#c28b20,color:#4a3510;
+    classDef deploy fill:#f4f0ff,stroke:#7a5ccf,color:#27184f;
+
+    class title title;
+    class players,pages,assets,cookie,polling client;
+    class startup,router,templates,auth,lobby,gameview,gameapi,movetx,domain,rules,security,sqlx server;
+    class users,sessions,games,moves store;
+    class appsvc,env,dbsvc deploy;
