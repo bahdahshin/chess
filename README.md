@@ -36,6 +36,12 @@ cargo run
 
 Run `npm run build` again after editing files in `frontend/`. Docker builds the frontend automatically.
 
+Run frontend unit tests with:
+
+```sh
+npm test
+```
+
 ## Environment
 
 `DATABASE_URL` is required. The other variables are optional:
